@@ -74,27 +74,80 @@ class Program
 
         Console.WriteLine("\n═════ GETTING STARTED ═════");
         Console.WriteLine("Welcome to CONSOLE-ATIONS!");
-        Console.WriteLine("A Donation Management System designed to help");
-        Console.WriteLine("organize and monitor monetary and goods donations.");
+        Console.WriteLine("A system for recording, managing, and monitoring monetary and goods donations.");
+        Console.WriteLine("Press [?], [M], or [H] from the main menu to access this manual.");
 
         Console.WriteLine("\n═════ MAIN MENU OPTIONS ═════");
-        Console.WriteLine("[1] Record a Donation - Add a new donation record.");
-        Console.WriteLine("[2] View Donation History - View active and deleted donations.");
-        Console.WriteLine("[3] Update a Donation - Modify an existing donation.");
-        Console.WriteLine("[4] Delete a Donation - Move a donation to deleted records.");
-        Console.WriteLine("[5] Search for a Donation - Find records by name or ID.");
-        Console.WriteLine("[6] View Donation Summary - View donation totals and progress.");
-        Console.WriteLine("[7] Manage Donation Goal - Set monetary and goods targets.");
+        Console.WriteLine("[1] Record a Donation - Record a monetary or goods donation.");
+        Console.WriteLine("[2] View Donation History - Browse active and deleted donation records.");
+        Console.WriteLine("[3] Update a Donation - Update an existing donation record.");
+        Console.WriteLine("[4] Delete a Donation - Move a donation record to deleted history.");
+        Console.WriteLine("[5] Search for a Donation - Search by donor name or Donation ID.");
+        Console.WriteLine("[6] View Donation Summary - View contribution totals and donation goal progress.");
+        Console.WriteLine("[7] Manage Donation Goal - Set or update monetary and goods donation goals.");
 
         Console.WriteLine("\n═════ IMPORTANT REMINDERS ═════");
-        Console.WriteLine("- Each donation receives a unique Donation ID.");
-        Console.WriteLine("- Deleted donations remain accessible in donation history.");
-        Console.WriteLine("- Deleted donations are excluded from active totals.");
-        Console.WriteLine("- Press Enter when prompted to cancel, where supported.");
-        Console.WriteLine("- Records and goals are temporary and will be lost");
-        Console.WriteLine("  when the application closes.");
+        Console.WriteLine("- Each donation receives a unique Donation ID that remains unchanged when updated or deleted.");
+        Console.WriteLine("- Deleted donations remain accessible in donation history but are excluded from active totals.");
+        Console.WriteLine("- Follow the on-screen instructions and review entered information before confirming changes.");
+        Console.WriteLine("- All data are temporarily stored and will be lost when the application closes.");
 
         SuccessMessage("\nThank you for using CONSOLE-ATIONS!");
+    }
+
+    static void CalculateTotals()
+    {
+        totalMoney = 0;
+        itemTotals.Clear();
+
+        foreach (Donation record in donationRecords)
+        {
+            if (record.DonationType == "Monetary")
+                totalMoney += record.DonationAmount ?? 0;
+            else
+            {
+                string itemKey = record.ItemName + " (" + record.ItemUnit + ")";
+
+                if (itemTotals.ContainsKey(itemKey))
+                    itemTotals[itemKey] += record.ItemQuantity ?? 0;
+                else
+                    itemTotals.Add(itemKey, record.ItemQuantity ?? 0);
+            }
+        }
+    }
+
+    static void DisplayDonationDetails(Donation record)
+    {
+        Console.WriteLine($"\nDONATION RECORD #{record.DonationID:D3}");
+        Console.WriteLine("────────────────────────────────────────");
+
+        Console.WriteLine("Donor: " + record.DonorName);
+        Console.WriteLine("Type: " + record.DonationType);
+
+        if (record.DonationType == "Monetary")
+            Console.WriteLine("Amount: PHP " + (record.DonationAmount?.ToString("N2") ?? "0.00"));
+        else
+        {
+            Console.WriteLine("Item: " + record.ItemName);
+            Console.WriteLine("Quantity: " + (record.ItemQuantity?.ToString("0.##") ?? "0") + " " + record.ItemUnit);
+        }
+
+        Console.WriteLine("Date Recorded: " + record.DateRecorded.ToString("MMMM dd, yyyy hh:mm tt"));
+
+        if (record.DateLastUpdated.HasValue)
+            Console.WriteLine("Date Last Updated: " + record.DateLastUpdated.Value.ToString("MMMM dd, yyyy hh:mm tt"));
+        else
+            Console.WriteLine("Date Last Updated: Never");
+    }
+
+    static void DisplayDonationPreview(Donation record)
+    {
+        Console.Write($"[ID: {record.DonationID:D3}] {record.DonorName} - ");
+
+        if (record.DonationType == "Monetary")
+            Console.WriteLine($"Monetary - PHP {record.DonationAmount:N2}");
+        else
+            Console.WriteLine($"Goods - {record.ItemName} ({record.ItemQuantity:0.##} {record.ItemUnit})");
     }
 
     static string? SelectItemUnit(string? currentUnit = null)
@@ -106,7 +159,7 @@ class Program
 
         while (true)
         {
-            Console.Write("\nSelect a category (or press Enter to cancel): ");
+            Console.Write("\nSelect a category: ");
             char categoryChoice = Console.ReadKey(true).KeyChar;
 
             if (categoryChoice == '\r')
@@ -120,7 +173,7 @@ class Program
             switch (categoryChoice)
             {
                 case '1':
-                    Console.WriteLine("\nDiscrete Counts:");
+                    Console.WriteLine("\nDiscrete Count Units:");
                     Console.WriteLine("1. Pieces (pcs)");
                     Console.WriteLine("2. Bottles");
                     Console.WriteLine("3. Cans");
@@ -131,7 +184,7 @@ class Program
 
                     while (true)
                     {
-                        Console.Write("\nSelect a unit (or press Enter to cancel): ");
+                        Console.Write("\nSelect a unit: ");
                         char unitChoice = Console.ReadKey(true).KeyChar;
 
                         if (unitChoice == '\r')
@@ -172,13 +225,15 @@ class Program
         Console.Clear();
         Console.WriteLine("╔══════════════════════════════════════════════════╗");
         Console.WriteLine("║                RECORD A DONATION                 ║");
+        Console.WriteLine("╠══════════════════════════════════════════════════╣");
+        Console.WriteLine("║ Press Enter to cancel the current operation.     ║");
         Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
         string donorName = "";
 
         while (true)
         {
-            Console.Write("\nEnter donor name (or press Enter to cancel): ");
+            Console.Write("\nEnter donor name: ");
             donorName = Console.ReadLine()?.Trim() ?? "";
 
             if (string.IsNullOrWhiteSpace(donorName))
@@ -200,7 +255,7 @@ class Program
 
         while (true)
         {
-            Console.Write("\nSelect a donation type (1 or 2, or press Enter to cancel): ");
+            Console.Write("\nSelect a donation type (1 or 2): ");
             donationType = Console.ReadKey(true).KeyChar;
             Console.WriteLine(donationType);
 
@@ -224,7 +279,7 @@ class Program
 
             while (true)
             {
-                Console.Write("\nEnter donation amount (PHP) (or press Enter to cancel): ");
+                Console.Write("\nEnter donation amount (PHP): ");
                 string input = Console.ReadLine()?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(input))
@@ -252,7 +307,7 @@ class Program
 
             while (true)
             {
-                Console.Write("\nEnter item name (or press Enter to cancel): ");
+                Console.Write("\nEnter item name: ");
                 itemName = Console.ReadLine()?.Trim() ?? "";
                 
                 if (string.IsNullOrWhiteSpace(itemName))
@@ -284,7 +339,7 @@ class Program
 
             while (true)
             {
-                Console.Write($"\nEnter item quantity ({itemUnit}) (or press Enter to cancel): ");
+                Console.Write($"\nEnter item quantity ({itemUnit}): ");
                 string input = Console.ReadLine() ?? "";
 
                 if (string.IsNullOrWhiteSpace(input))
@@ -317,41 +372,7 @@ class Program
         CalculateTotals();
 
         SuccessMessage("\nDonation recorded successfully!");
-    }
-
-    static void DisplayDonationDetails(Donation record)
-    {
-        Console.WriteLine($"\nDONATION RECORD #{record.DonationID:D3}");
-        Console.WriteLine("────────────────────────────────────────");
-
-        Console.WriteLine("Donor: " + record.DonorName);
-        Console.WriteLine("Type: " + record.DonationType);
-
-        if (record.DonationType == "Monetary")
-            Console.WriteLine("Amount: PHP " + (record.DonationAmount?.ToString("N2") ?? "0.00"));
-        else
-        {
-            Console.WriteLine("Item: " + record.ItemName);
-            Console.WriteLine("Quantity: " + (record.ItemQuantity?.ToString("0.##") ?? "0") + " " + record.ItemUnit);
-        }
-
-        Console.WriteLine("Date Recorded: " + record.DateRecorded.ToString("MMMM dd, yyyy hh:mm tt"));
-
-        if (record.DateLastUpdated.HasValue)
-            Console.WriteLine("Date Last Updated: " + record.DateLastUpdated.Value.ToString("MMMM dd, yyyy hh:mm tt"));
-        else
-            Console.WriteLine("Date Last Updated: Never");
-    }
-
-    static void DisplayDonationPreview(Donation record)
-    {
-        Console.Write($"[ID: {record.DonationID:D3}] {record.DonorName} - ");
-
-        if (record.DonationType == "Monetary")
-            Console.WriteLine($"Monetary - PHP {record.DonationAmount:N2}");
-        else
-            Console.WriteLine($"Goods - {record.ItemName} ({record.ItemQuantity:0.##} {record.ItemUnit})");
-    }
+    }    
 
     static void ViewDonationHistory()
     {
@@ -369,7 +390,7 @@ class Program
             Console.WriteLine("║ [0] Return to Main Menu                          ║");
             Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
-            Console.Write("\nSelect a menu choice: ");
+            Console.Write("\nSelect an option (0-2): ");
             menuOption = Console.ReadKey(true).KeyChar;
             Console.WriteLine(menuOption);
 
@@ -427,9 +448,11 @@ class Program
         Console.Clear();
         Console.WriteLine("╔══════════════════════════════════════════════════╗");
         Console.WriteLine("║                UPDATE A DONATION                 ║");
+        Console.WriteLine("╠══════════════════════════════════════════════════╣");
+        Console.WriteLine("║ Press Enter to cancel the current operation.     ║");
         Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
-        Console.Write("\nEnter donor name to update (or press Enter to cancel): ");
+        Console.Write("\nEnter donor name to update: ");
         string searchName = Console.ReadLine()?.Trim() ?? "";
 
         if (string.IsNullOrWhiteSpace(searchName))
@@ -464,7 +487,7 @@ class Program
         {
             while (true)
             {
-                Console.Write("\nEnter Donation ID to update (or press Enter to cancel): ");
+                Console.Write("\nEnter Donation ID to update: ");
                 string input = Console.ReadLine()?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(input))
@@ -498,7 +521,9 @@ class Program
         else
             selectedDonation = matchingRecords[0];
 
-        Console.WriteLine("\nPress Enter to retain the existing information.");
+        Console.WriteLine("\n┌──────────────────────────────────────────────────┐");
+        Console.WriteLine("│ Press Enter to keep the existing information.    │");
+        Console.WriteLine("└──────────────────────────────────────────────────┘");
 
         string newName;
 
@@ -648,9 +673,11 @@ class Program
         Console.Clear();
         Console.WriteLine("╔══════════════════════════════════════════════════╗");
         Console.WriteLine("║                DELETE A DONATION                 ║");
+        Console.WriteLine("╠══════════════════════════════════════════════════╣");
+        Console.WriteLine("║ Press Enter to cancel the current operation.     ║");
         Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
-        Console.Write("\nEnter donor name to delete (or press Enter to cancel): ");
+        Console.Write("\nEnter donor name to delete: ");
         string searchName = Console.ReadLine()?.Trim() ?? "";
 
         if (string.IsNullOrWhiteSpace(searchName))
@@ -685,7 +712,7 @@ class Program
         {
             while (true)
             {
-                Console.Write("\nEnter Donation ID to delete (or press Enter to cancel): ");
+                Console.Write("\nEnter Donation ID to delete: ");
                 string input = Console.ReadLine()?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(input))
@@ -721,6 +748,10 @@ class Program
 
         Console.WriteLine("\n═════ DONATION DETAILS ═════");
         DisplayDonationDetails(selectedDonation);
+
+        Console.WriteLine("\n┌──────────────────────────────────────────────────┐");
+        Console.WriteLine("│ Review the donation details before confirming.   │");
+        Console.WriteLine("└──────────────────────────────────────────────────┘");
 
         Console.Write("\nWhy is this donation being deleted? ");
         string deletionReason = Console.ReadLine()?.Trim() ?? "";
@@ -776,6 +807,8 @@ class Program
         Console.Clear();
         Console.WriteLine("╔══════════════════════════════════════════════════╗");
         Console.WriteLine("║              SEARCH FOR A DONATION               ║");
+        Console.WriteLine("╠══════════════════════════════════════════════════╣");
+        Console.WriteLine("║ Press Enter to cancel the current operation.     ║");
         Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
         Console.WriteLine("\n═════ SEARCH TYPES ═════");
@@ -786,7 +819,7 @@ class Program
 
         while (true)
         {
-            Console.Write("\nSelect a search type (or press Enter to cancel): ");
+            Console.Write("\nSelect a search type (1 or 2): ");
             searchType = Console.ReadKey(true).KeyChar;
             Console.WriteLine(searchType);
 
@@ -803,7 +836,7 @@ class Program
 
         if (searchType == '1')
         {
-            Console.Write("\nEnter donor name to search (or press Enter to cancel): ");
+            Console.Write("\nEnter donor name to search: ");
             string searchName = Console.ReadLine()?.Trim() ?? "";
 
             if (string.IsNullOrWhiteSpace(searchName))
@@ -835,7 +868,7 @@ class Program
 
             while (true)
             {
-                Console.Write("\nEnter Donation ID to search (or press Enter to cancel): ");
+                Console.Write("\nEnter Donation ID to search: ");
                 input = Console.ReadLine()?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(input))
@@ -864,27 +897,6 @@ class Program
 
             if (!matchFound)
                 Console.WriteLine("\nNo donation record found with ID #" + searchID.ToString("D3") + "!");
-        }
-    }
-
-    static void CalculateTotals()
-    {
-        totalMoney = 0;
-        itemTotals.Clear();
-
-        foreach (Donation record in donationRecords)
-        {
-            if (record.DonationType == "Monetary")
-                totalMoney += record.DonationAmount ?? 0;
-            else
-            {
-                string itemKey = record.ItemName + " (" + record.ItemUnit + ")";
-
-                if (itemTotals.ContainsKey(itemKey))
-                    itemTotals[itemKey] += record.ItemQuantity ?? 0;
-                else
-                    itemTotals.Add(itemKey, record.ItemQuantity ?? 0);
-            }
         }
     }
 
@@ -978,6 +990,8 @@ class Program
         Console.Clear();
         Console.WriteLine("╔══════════════════════════════════════════════════╗");
         Console.WriteLine("║                SET DONATION GOAL                 ║");
+        Console.WriteLine("╠══════════════════════════════════════════════════╣");
+        Console.WriteLine("║ Press Enter to cancel the current operation.     ║");
         Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
         Console.WriteLine("\n═════ DONATION GOAL TYPES ═════");
@@ -988,7 +1002,7 @@ class Program
 
         while (true)
         {
-            Console.Write("\nSelect a goal type (or press Enter to cancel): ");
+            Console.Write("\nSelect a goal type (1 or 2): ");
             goalType = Console.ReadKey(true).KeyChar;
             Console.WriteLine(goalType);
 
@@ -1009,7 +1023,7 @@ class Program
         {
             while (true)
             {
-                Console.Write("\nEnter monetary donation goal (PHP) (or press Enter to cancel): ");
+                Console.Write("\nEnter monetary donation goal (PHP): ");
                 string input = Console.ReadLine()?.Trim() ?? "";
                 
                 if (string.IsNullOrWhiteSpace(input))
@@ -1029,6 +1043,24 @@ class Program
                 else break;
             }
             
+            CalculateTotals();
+
+            decimal remainingAmount = Math.Max(0, newTarget - totalMoney);
+            decimal progressPercentage = totalMoney / newTarget * 100;
+
+            Console.WriteLine("\n═════ MONETARY DONATION GOAL PREVIEW ═════");
+            if (monetaryGoalHasBeenSet) Console.WriteLine("Current Target: PHP " + donationTarget.ToString("N2"));
+            Console.WriteLine("New Target: PHP " + newTarget.ToString("N2"));
+
+            Console.WriteLine("\nTotal Collected: PHP " + totalMoney.ToString("N2"));
+            Console.WriteLine("Remaining Amount: PHP " + remainingAmount.ToString("N2"));
+            Console.WriteLine("Progress: " + progressPercentage.ToString("F2") + "%");
+
+            Console.WriteLine("\n┌──────────────────────────────────────────────────┐");
+            Console.WriteLine("│ Review the donation goal details before          │");
+            Console.WriteLine("│ confirming your target.                          │");
+            Console.WriteLine("└──────────────────────────────────────────────────┘");
+
             char confirmation;
             
             while (true)
@@ -1050,17 +1082,7 @@ class Program
             }
 
             donationTarget = newTarget;
-            monetaryGoalHasBeenSet = true;
-
-            CalculateTotals();
-
-            decimal remainingAmount = Math.Max(0, donationTarget - totalMoney);
-            decimal progressPercentage = totalMoney / donationTarget * 100;
-
-            Console.WriteLine("\nMonetary Donation Goal: PHP " + donationTarget.ToString("N2"));
-            Console.WriteLine("Total Collected: PHP " + totalMoney.ToString("N2"));
-            Console.WriteLine("Remaining Amount: PHP " + remainingAmount.ToString("N2"));
-            Console.WriteLine("Progress: " + progressPercentage.ToString("F2") + "%");
+            monetaryGoalHasBeenSet = true;            
             
             SuccessMessage("\nMonetary donation goal set!");
         }
@@ -1072,7 +1094,7 @@ class Program
 
             while (true)
             {
-                Console.Write("\nEnter item name (or press Enter to cancel): ");
+                Console.Write("\nEnter item name: ");
                 itemName = Console.ReadLine()?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(itemName))
@@ -1105,7 +1127,7 @@ class Program
 
             while (true)
             {
-                Console.Write($"\nEnter target quantity ({itemUnit}) (or press Enter to cancel): ");
+                Console.Write($"\nEnter target quantity ({itemUnit}): ");
                 string input = Console.ReadLine()?.Trim() ?? "";
 
                 if (string.IsNullOrWhiteSpace(input))
@@ -1120,8 +1142,7 @@ class Program
                     ErrorMessage("Target quantity must be greater than 0!");
                 else if (targetQuantity > 1000000)
                     ErrorMessage("Target quantity must not exceed 1 million!");
-                else if (itemUnit != "kg" && itemUnit != "L" &&
-                        targetQuantity % 1 != 0)
+                else if (itemUnit != "kg" && itemUnit != "L" && targetQuantity % 1 != 0)
                     ErrorMessage("Discrete item quantities must be whole numbers!");
                 else
                     break;
@@ -1138,21 +1159,30 @@ class Program
                 }
             }
 
-            if (existingGoal != null)
-            {
-                Console.WriteLine("\nAn existing goal was found!");
-                Console.WriteLine("Item: " + existingGoal.ItemName);
-                Console.WriteLine("Unit: " + existingGoal.ItemUnit);
-                Console.WriteLine("Current Target: " + existingGoal.TargetQuantity.ToString("0.##"));
-                Console.WriteLine("New Target: " + targetQuantity.ToString("0.##"));
-            }
-            else
-            {
-                Console.WriteLine("\nNew goods donation goal:");
-                Console.WriteLine("Item: " + itemName);
-                Console.WriteLine("Unit: " + itemUnit);
-                Console.WriteLine("Target Quantity: " + targetQuantity.ToString("0.##"));
-            }
+            CalculateTotals();
+
+            string itemKey = itemName + " (" + itemUnit + ")";
+            decimal collectedQuantity = 0;
+
+            itemTotals.TryGetValue(itemKey, out collectedQuantity);
+
+            decimal remainingQuantity = Math.Max(0, targetQuantity - collectedQuantity);
+            decimal progressPercentage = collectedQuantity / targetQuantity * 100;
+
+            Console.WriteLine("\n═════ GOODS DONATION GOAL PREVIEW ═════");
+            Console.WriteLine("Item: " + itemName);
+            Console.WriteLine("Unit: " + itemUnit);            
+            if (existingGoal != null) Console.WriteLine("Current Target: " + existingGoal.TargetQuantity.ToString("0.##") + " " + itemUnit);
+            Console.WriteLine("New Target: " + targetQuantity.ToString("0.##") + " " + itemUnit);
+
+            Console.WriteLine("\nTotal Collected: " + collectedQuantity.ToString("0.##") + " " + itemUnit);
+            Console.WriteLine("Remaining Quantity: " + remainingQuantity.ToString("0.##") + " " + itemUnit);
+            Console.WriteLine("Progress: " + progressPercentage.ToString("F2") + "%");
+
+            Console.WriteLine("\n┌──────────────────────────────────────────────────┐");
+            Console.WriteLine("│ Review the donation goal details before          │");
+            Console.WriteLine("│ confirming your target.                          │");
+            Console.WriteLine("└──────────────────────────────────────────────────┘");
             
             char confirmation;
 
@@ -1217,10 +1247,10 @@ class Program
             Console.WriteLine("╚══════════════════════════════════════════════════╝");
 
             Console.Write("\nSelect an option (0-7) or [?] for User Manual: ");
-            menuOption = Console.ReadKey(true).KeyChar;
+            menuOption = char.ToUpper(Console.ReadKey(true).KeyChar);
             Console.WriteLine(menuOption);
 
-            if (menuOption == '?')
+            if (menuOption == '?' || menuOption == 'M' || menuOption == 'H')
             {
                 DisplayUserManual();
                 InfoMessage("\nPress any key to return to the main menu...");
